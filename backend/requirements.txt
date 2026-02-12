@@ -1,0 +1,26 @@
+# ─────────────────────────────────────────────────────────────
+# PagePilot — Python Dependencies
+# ─────────────────────────────────────────────────────────────
+
+# ── LLM / Agent Framework ──────────────────────────────────
+langchain>=0.3.0
+langgraph>=0.2.0
+langchain-openai>=0.2.0
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+
+# ── Database ────────────────────────────────────────────────
+psycopg2-binary>=2.9.9
+pgvector>=0.3.0
+
+# ── Web Framework ──────────────────────────────────────────
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic-settings>=2.5.0
+
+# ── Ingestion ──────────────────────────────────────────────
+crawl4ai>=0.4.0
+
+# ── Utilities ──────────────────────────────────────────────
+python-dotenv>=1.0.0

@@ -1,0 +1,59 @@
+# ─────────────────────────────────────────────────────────────
+# PagePilot — Docker Compose
+# PostgreSQL 16 + pgvector extension
+# ─────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL + pgvector ────────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: pagepilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pagepilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pagepilot_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-pagepilot_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pagepilot} -d ${POSTGRES_DB:-pagepilot_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pagepilot-net
+
+  # ── Backend (FastAPI) ────────────────────────────────────
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: pagepilot-backend
+    restart: unless-stopped
+    env_file:
+      - ../.env.example
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pagepilot-net
+
+volumes:
+  pgdata:
+    driver: local
+    name: pagepilot_pgdata
+
+networks:
+  pagepilot-net:
+    driver: bridge
+    name: pagepilot-network
