@@ -1,0 +1,27 @@
+# ─────────────────────────────────────────────────────────────
+# PagePilot — Python Dependencies
+# ─────────────────────────────────────────────────────────────
+
+# ── Core Framework ──────────────────────────────────────────
+streamlit>=1.40.0
+python-dotenv>=1.0.0
+
+# ── Web Scraping (Layer 1 — The Sensor) ─────────────────────
+crawl4ai>=0.4.0
+
+# ── Text Processing & Embeddings (Layer 2 — The Librarian) ──
+langchain>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-community>=0.3.0
+
+# ── Vector Store (Layer 2/3) ────────────────────────────────
+chromadb>=0.5.0
+
+# ── LLM Providers (Layer 4 — The Pilot) ────────────────────
+langchain-google-genai>=2.0.0
+langchain-openai>=0.2.0
+langchain-ollama>=0.2.0
+
+# ── Async Support ──────────────────────────────────────────
+asyncio-compat>=0.1.0
+nest-asyncio>=1.6.0
