@@ -54,7 +54,7 @@ export default function AdminDashboard() {
             <div>
                 <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
                 <p className="text-muted-foreground text-sm mt-1">
-                    Welcome to PagePilot. Configure your AI site representative below.
+                    Welcome to Sitekick. Configure your AI site representative below.
                 </p>
             </div>
 

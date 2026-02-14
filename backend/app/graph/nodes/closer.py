@@ -26,7 +26,7 @@ from typing import Any
 
 from backend.app.graph.state import (
     LeadInfo,
-    PagePilotState,
+    SitekickState,
     SessionMetrics,
 )
 
@@ -191,7 +191,7 @@ would answer all your remaining questions in under 15 minutes.
 # ─────────────────────────────────────────────────────────────
 # LangGraph node
 # ─────────────────────────────────────────────────────────────
-async def closer_node(state: PagePilotState) -> dict[str, Any]:
+async def closer_node(state: SitekickState) -> dict[str, Any]:
     """
     LangGraph node — Closer.
 

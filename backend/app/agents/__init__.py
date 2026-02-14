@@ -1,5 +1,5 @@
 """
-PagePilot Agents
+Sitekick Agents
 ================
 Multi-agent modules:
   • Navigator  — routes user intent to the correct workflow

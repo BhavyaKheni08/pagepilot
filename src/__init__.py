@@ -1,1 +1,1 @@
-# PagePilot — src package
+# Sitekick — src package

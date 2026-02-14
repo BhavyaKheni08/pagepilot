@@ -11,7 +11,7 @@ Usage:
 
 from typing import Optional
 
-from pagepilot_config import (
+from sitekick_config import (
     DEBUG,
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -26,7 +26,7 @@ from retriever import retrieve_formatted
 
 # ── System Prompt ───────────────────────────────────────────
 SYSTEM_PROMPT = """\
-You are **PagePilot**, an expert AI assistant that answers questions \
+You are **Sitekick**, an expert AI assistant that answers questions \
 about web pages. You have been given context extracted from a specific \
 web page. Follow these rules strictly:
 

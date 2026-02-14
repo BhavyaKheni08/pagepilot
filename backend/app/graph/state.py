@@ -2,7 +2,7 @@
 LangGraph State Definition
 ==========================
 Defines the shared state schema that flows through every node
-in the PagePilot agent graph, including conversion metrics
+in the Sitekick agent graph, including conversion metrics
 and verification tracking.
 """
 
@@ -56,7 +56,7 @@ class VerificationResult(BaseModel):
 # LangGraph shared state
 # ─────────────────────────────────────────────────────────────
 
-class PagePilotState(TypedDict, total=False):
+class SitekickState(TypedDict, total=False):
     """
     Shared state passed between LangGraph nodes.
 

@@ -1,5 +1,5 @@
 """
-PagePilot — Centralized Configuration
+Sitekick — Centralized Configuration
 =======================================
 Uses Pydantic BaseSettings for environment variable management.
 All secrets and tunables are declared here with sensible defaults.
@@ -30,14 +30,14 @@ class Settings(BaseSettings):
     )
 
     # ── Project Metadata ────────────────────────────────────
-    APP_NAME: str = "PagePilot"
+    APP_NAME: str = "Sitekick"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
 
     # ── Database (PostgreSQL + pgvector) ────────────────────
-    POSTGRES_USER: str = "pagepilot"
-    POSTGRES_PASSWORD: str = "pagepilot_secret"
-    POSTGRES_DB: str = "pagepilot_db"
+    POSTGRES_USER: str = "sitekick"
+    POSTGRES_PASSWORD: str = "sitekick_secret"
+    POSTGRES_DB: str = "sitekick_db"
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
 

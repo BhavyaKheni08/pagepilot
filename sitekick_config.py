@@ -1,5 +1,5 @@
 """
-PagePilot — Global Configuration
+Sitekick — Global Configuration
 ─────────────────────────────────
 Centralises every tuneable knob into one place.
 Reads from .env first; falls back to sensible defaults.
@@ -24,7 +24,7 @@ VECTOR_DIR.mkdir(exist_ok=True)
 TEMP_DIR.mkdir(exist_ok=True)
 
 # ── Application ─────────────────────────────────────────────
-APP_NAME = os.getenv("APP_NAME", "PagePilot")
+APP_NAME = os.getenv("APP_NAME", "Sitekick")
 DEBUG    = os.getenv("DEBUG", "false").lower() == "true"
 
 # ── LLM Provider Selection ─────────────────────────────────
@@ -66,4 +66,4 @@ CRAWL_MAX_PAGES = int(os.getenv("CRAWL_MAX_PAGES", "100"))
 PDF_DPI = int(os.getenv("PDF_DPI", "300"))
 
 # ── ChromaDB ────────────────────────────────────────────────
-CHROMA_COLLECTION = "pagepilot_docs"
+CHROMA_COLLECTION = "sitekick_docs"

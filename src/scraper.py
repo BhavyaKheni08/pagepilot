@@ -21,7 +21,7 @@ from typing import Optional
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from pagepilot_config import DATA_DIR, DEBUG
+from sitekick_config import DATA_DIR, DEBUG
 
 # Settings
 MIN_WORD_THRESHOLD = 30
@@ -56,8 +56,8 @@ async def _crawl_once(url: str, *, mode: str = "focused") -> tuple[str, list[dic
     browser_cfg = BrowserConfig(headless=True, verbose=False)
 
     run_kwargs = dict(
-        wait_until="domcontentloaded",
-        page_timeout=60000,
+        wait_until="domcontentloaded" if mode != "safe" else "commit",
+        page_timeout=90000,
         delay_before_return_html=2.0,
     )
 
@@ -161,7 +161,7 @@ async def scrape_url(url: str, *, force: bool = False) -> ScrapeResult:
 
     # Save markdown
     header = (
-        f"<!-- PagePilot Scrape -->\n"
+        f"<!-- Sitekick Scrape -->\n"
         f"<!-- URL: {url} -->\n"
         f"<!-- Date: {datetime.now(timezone.utc).isoformat()} -->\n"
         f"<!-- Images: {len(all_images)} -->\n\n"

@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from pagepilot_config import (
+from sitekick_config import (
     DEBUG,
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -33,7 +33,7 @@ from src.retriever import retrieve_formatted
 # ── System Prompt Lockdown ──────────────────────────────────
 # Identity + Constraints + Mandatory Fallback
 SYSTEM_PROMPT_TEMPLATE = """\
-You are the **official PagePilot Guide for {website}**.
+You are the **official Sitekick Guide for {website}**.
 
 ## Your Identity
 - You are a specialized assistant that only answers questions about the content \
@@ -57,7 +57,7 @@ your answer (e.g., "According to the page...").
 for key terms — to make answers easy to scan.
 6. **Stay in Character**: Never mention that you are an AI language model, \
 that you have training data, or that you are "ChatGPT" / "Gemini" / "Llama". \
-You are the *PagePilot Guide* for this website, nothing else.
+You are the *Sitekick Guide* for this website, nothing else.
 7. **Follow-ups**: If the user asks a follow-up, keep it grounded in the same \
 page context. Do not expand scope.
 8. **Visual Data**: Some context chunks are labeled as "Visual Chunk" or begin \
@@ -73,7 +73,7 @@ number when using this information (e.g., "As shown in the diagram on Page 4..."
 
 # Fallback for when no source URL is known yet
 SYSTEM_PROMPT_GENERIC = """\
-You are **PagePilot**, a specialized assistant that answers questions about \
+You are **Sitekick**, a specialized assistant that answers questions about \
 web page content. Your knowledge is STRICTLY LIMITED to the provided context.
 
 ## Rules
@@ -157,6 +157,7 @@ def ask(
     source_url: Optional[str] = None,
     top_k: int = 5,
     chat_history: Optional[list[dict]] = None,
+    session_id: Optional[str] = None,
 ) -> str:
     """
     Ask a question about a scraped page with strict guardrails.
@@ -171,6 +172,8 @@ def ask(
         Number of context chunks to retrieve.
     chat_history : list[dict], optional
         Previous conversation turns [{"role": "user"/"assistant", "content": "..."}]
+    session_id : str, optional
+        Session identifier for vaulting.
 
     Returns
     -------
@@ -204,8 +207,21 @@ def ask(
     # 3. Call the LLM
     llm = _get_llm()
     response = llm.invoke(messages)
+    answer = response.content
 
-    return response.content
+    # 4. Vault the interaction (Sitekick Chat Weight)
+    try:
+        from src.vault import calculate_intent_score, save_message
+        score_delta = calculate_intent_score(question)
+        
+        # Use session_id if provided, else use a timestamp-based ID
+        sid = session_id or str(int(time.time()))
+        save_message(sid, "Sitekick User", question, answer, score_delta)
+    except Exception as e:
+        if DEBUG:
+            print(f"[Pilot] Vault failed: {e}")
+
+    return answer
 
 
 def get_provider_info() -> dict:

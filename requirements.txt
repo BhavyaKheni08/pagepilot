@@ -1,10 +1,14 @@
 # ─────────────────────────────────────────────────────────────
-# PagePilot — Python Dependencies
+# Sitekick — Python Dependencies
 # ─────────────────────────────────────────────────────────────
 
 # ── Core Framework ──────────────────────────────────────────
 streamlit>=1.40.0
 python-dotenv>=1.0.0
+
+# ── RAG API (Sitekick frontend) ─────────────────────────────
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
 
 # ── Web Scraping (Layer 1 — The Sensor) ─────────────────────
 crawl4ai>=0.4.0

@@ -1,16 +1,16 @@
 /**
- * PagePilot — Embeddable Chat Widget Snippet
+ * Sitekick — Embeddable Chat Widget Snippet
  * ============================================
  * Drop this script into ANY website to add a floating
- * chat bubble that opens the PagePilot chat in an iFrame.
+ * chat bubble that opens the Sitekick chat in an iFrame.
  *
  * Usage (add to the host site's <body>):
- *   <script src="https://your-app-domain.com/pagepilot.js"></script>
+ *   <script src="https://your-app-domain.com/sitekick.js"></script>
  *
  * Configuration (optional data attributes on the script tag):
- *   data-pagepilot-url   — override the chat URL
- *   data-pagepilot-color — brand color for the bubble (hex)
- *   data-pagepilot-pos   — "left" or "right" (default: right)
+ *   data-sitekick-url   — override the chat URL
+ *   data-sitekick-color — brand color for the bubble (hex)
+ *   data-sitekick-pos   — "left" or "right" (default: right)
  */
 (function () {
     "use strict";
@@ -18,12 +18,12 @@
     /* ── Config ─────────────────────────────────────────────── */
     const scriptEl = document.currentScript;
     const CHAT_URL =
-        (scriptEl && scriptEl.getAttribute("data-pagepilot-url")) ||
+        (scriptEl && scriptEl.getAttribute("data-sitekick-url")) ||
         window.location.origin + "/widget/chat";
     const BRAND_COLOR =
-        (scriptEl && scriptEl.getAttribute("data-pagepilot-color")) || "#6366f1";
+        (scriptEl && scriptEl.getAttribute("data-sitekick-color")) || "#6366f1";
     const POSITION =
-        (scriptEl && scriptEl.getAttribute("data-pagepilot-pos")) || "right";
+        (scriptEl && scriptEl.getAttribute("data-sitekick-pos")) || "right";
 
     const BUBBLE_SIZE = 60;
     const IFRAME_WIDTH = 400;
@@ -43,9 +43,9 @@
     /* ── Create the floating bubble ─────────────────────────── */
     function createBubble() {
         bubble = document.createElement("div");
-        bubble.id = "pagepilot-bubble";
+        bubble.id = "sitekick-bubble";
         bubble.setAttribute("role", "button");
-        bubble.setAttribute("aria-label", "Open PagePilot Chat");
+        bubble.setAttribute("aria-label", "Open Sitekick Chat");
         bubble.setAttribute("tabindex", "0");
 
         css(bubble, {
@@ -64,7 +64,7 @@
             justifyContent: "center",
             zIndex: "2147483646",
             transition: "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease",
-            animation: "pagepilot-pulse 2.5s ease-in-out infinite",
+            animation: "sitekick-pulse 2.5s ease-in-out infinite",
         });
 
         // Icon (compass SVG)
@@ -88,9 +88,9 @@
     /* ── Create the iframe container ────────────────────────── */
     function createIframe() {
         iframe = document.createElement("iframe");
-        iframe.id = "pagepilot-iframe";
+        iframe.id = "sitekick-iframe";
         iframe.src = CHAT_URL;
-        iframe.setAttribute("title", "PagePilot Chat");
+        iframe.setAttribute("title", "Sitekick Chat");
         iframe.setAttribute("allow", "clipboard-write");
 
         css(iframe, {
@@ -147,13 +147,13 @@
     function injectStyles() {
         var style = document.createElement("style");
         style.textContent =
-            "@keyframes pagepilot-pulse{0%,100%{box-shadow:0 4px 14px rgba(99,102,241,0.4),0 0 0 0 rgba(99,102,241,0.3)}50%{box-shadow:0 4px 14px rgba(99,102,241,0.4),0 0 0 8px rgba(99,102,241,0)}}";
+            "@keyframes sitekick-pulse{0%,100%{box-shadow:0 4px 14px rgba(99,102,241,0.4),0 0 0 0 rgba(99,102,241,0.3)}50%{box-shadow:0 4px 14px rgba(99,102,241,0.4),0 0 0 8px rgba(99,102,241,0)}}";
         document.head.appendChild(style);
     }
 
     /* ── Init ────────────────────────────────────────────────── */
     function init() {
-        if (document.getElementById("pagepilot-bubble")) return; // already loaded
+        if (document.getElementById("sitekick-bubble")) return; // already loaded
         injectStyles();
         createBubble();
         createIframe();

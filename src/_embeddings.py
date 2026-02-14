@@ -1,5 +1,5 @@
 """
-PagePilot — Embedding Function Factory
+Sitekick — Embedding Function Factory
 ───────────────────────────────────────
 Returns a ChromaDB-compatible embedding function
 based on the current provider configuration.
@@ -8,10 +8,10 @@ based on the current provider configuration.
 import sys
 import os
 
-# Ensure project root is on path for pagepilot_config
+# Ensure project root is on path for sitekick_config
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from pagepilot_config import (
+from sitekick_config import (
     EMBEDDING_MODEL,
     GEMINI_API_KEY,
     OPENAI_API_KEY,

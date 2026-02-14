@@ -24,7 +24,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
 
 from config.settings import settings
-from backend.app.graph.state import PagePilotState, VerificationResult
+from backend.app.graph.state import SitekickState, VerificationResult
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ def _get_verifier_llm():
 # Verification prompt
 # ─────────────────────────────────────────────────────────────
 VERIFIER_SYSTEM_PROMPT = """\
-You are the Quality-Control Critic for an AI site representative called PagePilot.
+You are the Quality-Control Critic for an AI site representative called Sitekick.
 Your job is to evaluate a DRAFT RESPONSE against the SOURCE CHUNKS that were
 retrieved from the knowledge base, and the ORIGINAL USER QUESTION.
 
@@ -148,7 +148,7 @@ def _format_chunks(chunks: list[dict]) -> str:
 # ─────────────────────────────────────────────────────────────
 # LangGraph node
 # ─────────────────────────────────────────────────────────────
-async def verifier_node(state: PagePilotState) -> dict[str, Any]:
+async def verifier_node(state: SitekickState) -> dict[str, Any]:
     """
     LangGraph node — Verifier.
 

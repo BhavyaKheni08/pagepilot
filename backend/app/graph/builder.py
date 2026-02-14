@@ -1,5 +1,5 @@
 """
-PagePilot — LangGraph Builder
+Sitekick — LangGraph Builder
 ================================
 Assembles the full multi-agent state-machine:
 
@@ -36,7 +36,7 @@ from typing import Any, Literal
 
 from langgraph.graph import END, StateGraph
 
-from backend.app.graph.state import PagePilotState
+from backend.app.graph.state import SitekickState
 
 # ── Node imports ────────────────────────────────────────────
 # We import from the *original* flat nodes file for navigate/research
@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 # Routing functions (used as conditional edges)
 # ─────────────────────────────────────────────────────────────
 
-def _route_after_navigate(state: PagePilotState) -> str:
+def _route_after_navigate(state: SitekickState) -> str:
     """
     After the Navigator classifies intent, choose the next node.
     Defaults to ``research`` for informational queries.
@@ -66,7 +66,7 @@ def _route_after_navigate(state: PagePilotState) -> str:
     return "research"
 
 
-def _route_after_verifier(state: PagePilotState) -> Literal["research", "__end__"]:
+def _route_after_verifier(state: SitekickState) -> Literal["research", "__end__"]:
     """
     If the Verifier rejected the draft **and** retries remain,
     route back to ``research``.  Otherwise go to END.
@@ -88,14 +88,14 @@ def _route_after_verifier(state: PagePilotState) -> Literal["research", "__end__
 
 def build_graph() -> StateGraph:
     """
-    Construct and compile the PagePilot LangGraph.
+    Construct and compile the Sitekick LangGraph.
 
     Returns
     -------
     CompiledStateGraph
         Ready-to-invoke graph.
     """
-    graph = StateGraph(PagePilotState)
+    graph = StateGraph(SitekickState)
 
     # ── Register nodes ──────────────────────────────────────
     graph.add_node("navigate", navigate)
@@ -134,9 +134,9 @@ def build_graph() -> StateGraph:
     )
 
     compiled = graph.compile()
-    logger.info("PagePilot graph compiled successfully.")
+    logger.info("Sitekick graph compiled successfully.")
     return compiled
 
 
 # ── Singleton (import-friendly) ─────────────────────────────
-pagepilot_graph = build_graph()
+sitekick_graph = build_graph()

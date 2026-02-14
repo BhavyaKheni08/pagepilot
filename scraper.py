@@ -14,7 +14,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pagepilot_config import DATA_DIR, DEBUG
+from sitekick_config import DATA_DIR, DEBUG
 
 
 def _slug(url: str) -> str:
@@ -60,8 +60,8 @@ async def scrape_url(url: str, *, force: bool = False) -> Path:
         verbose=False,
     )
     run_cfg = CrawlerRunConfig(
-        wait_until="networkidle",
-        page_timeout=30000,
+        wait_until="domcontentloaded",
+        page_timeout=90000,
         word_count_threshold=10,
         remove_overlay_elements=True,
     )
@@ -76,7 +76,7 @@ async def scrape_url(url: str, *, force: bool = False) -> Path:
 
         # Write the clean markdown
         header = (
-            f"<!-- PagePilot Scrape -->\n"
+            f"<!-- Sitekick Scrape -->\n"
             f"<!-- URL: {url} -->\n"
             f"<!-- Date: {datetime.now(timezone.utc).isoformat()} -->\n\n"
         )

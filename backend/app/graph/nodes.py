@@ -2,16 +2,16 @@
 LangGraph Node Functions
 ========================
 Each function is a LangGraph node. It receives the shared
-PagePilotState, performs work, and returns a partial state update.
+SitekickState, performs work, and returns a partial state update.
 """
 
 from __future__ import annotations
 
-from .state import PagePilotState
+from .state import SitekickState
 
 
 # ── Node: Navigate ──────────────────────────────────────────
-async def navigate(state: PagePilotState) -> dict:
+async def navigate(state: SitekickState) -> dict:
     """
     Classify the user's intent and decide the next agent.
     Updates: intent, confidence, next_agent
@@ -26,7 +26,7 @@ async def navigate(state: PagePilotState) -> dict:
 
 
 # ── Node: Research ──────────────────────────────────────────
-async def research(state: PagePilotState) -> dict:
+async def research(state: SitekickState) -> dict:
     """
     Retrieve relevant content from pgvector and draft a response.
     Updates: research_results, draft_response
@@ -40,7 +40,7 @@ async def research(state: PagePilotState) -> dict:
 
 
 # ── Node: Close ─────────────────────────────────────────────
-async def close(state: PagePilotState) -> dict:
+async def close(state: SitekickState) -> dict:
     """
     Drive the conversation toward a conversion goal.
     Updates: draft_response
@@ -53,7 +53,7 @@ async def close(state: PagePilotState) -> dict:
 
 
 # ── Node: Verify ────────────────────────────────────────────
-async def verify(state: PagePilotState) -> dict:
+async def verify(state: SitekickState) -> dict:
     """
     Validate the draft response for accuracy and compliance.
     Updates: verified_response, verification_issues, status

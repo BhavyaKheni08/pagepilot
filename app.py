@@ -38,7 +38,7 @@ def _run_async(coro):
 
 # ── Page Config (must be first Streamlit call) ──────────────
 st.set_page_config(
-    page_title="PagePilot",
+    page_title="Sitekick",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -217,7 +217,7 @@ if "chunk_count" not in st.session_state:
 # SIDEBAR
 # ─────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("### 🧭 PagePilot")
+    st.markdown("### 🧭 Sitekick")
     st.caption("Talk to any web page")
 
     st.divider()
@@ -340,7 +340,7 @@ with st.sidebar:
 # ── Hero Header ─────────────────────────────────────────────
 st.markdown("""
 <div class="hero">
-    <h1>🧭 PagePilot</h1>
+    <h1>🧭 Sitekick</h1>
     <p>Scrape any web page and have an AI-powered conversation about its content.</p>
 </div>
 """, unsafe_allow_html=True)

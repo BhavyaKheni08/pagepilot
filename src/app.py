@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import streamlit as st
-from pagepilot_config import TEMP_DIR
+from sitekick_config import TEMP_DIR
 
 
 def _run_async(coro):
@@ -48,7 +48,7 @@ def _run_async(coro):
 
 # ── Page Config ─────────────────────────────────────────────
 st.set_page_config(
-    page_title="PagePilot",
+    page_title="Sitekick",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -246,7 +246,7 @@ if "mode" not in st.session_state:
 # SIDEBAR
 # ─────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("### 🧭 PagePilot")
+    st.markdown("### 🧭 Sitekick")
     st.caption("Visual Knowledge Engine")
     st.markdown('<span class="phase-badge">PHASE 3 · HYBRID PDF</span>', unsafe_allow_html=True)
 
@@ -290,7 +290,7 @@ with st.sidebar:
                         # 3. Vision
                         visual_chunks = 0
                         if scrape_result.images and not scrape_result.cached:
-                            from pagepilot_config import VISION_ENABLED
+                            from sitekick_config import VISION_ENABLED
                             if VISION_ENABLED:
                                 st.write("👁️ Analyzing images...")
                                 from src.vision import extract_and_transcribe
@@ -398,7 +398,7 @@ with st.sidebar:
 
 st.markdown("""
 <div class="hero">
-    <h1>🧭 PagePilot <span class="version-tag">Phase 3 · Hybrid</span></h1>
+    <h1>🧭 Sitekick <span class="version-tag">Phase 3 · Hybrid</span></h1>
     <p>Multimodal Intelligence: Web Pages + Hybrid PDFs</p>
 </div>
 """, unsafe_allow_html=True)

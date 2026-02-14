@@ -156,7 +156,7 @@ export default function ChatPage() {
                 id: crypto.randomUUID(),
                 role: "assistant",
                 content:
-                    "👋 Thanks for your message! I'm **PagePilot**, your AI site assistant.\n\n> The backend isn't connected yet — once it's running, I'll have full access to the knowledge base.\n\nIn the meantime, you can set up the backend with:\n```bash\ndocker compose -f docker/docker-compose.yaml up -d\n```",
+                    "👋 Thanks for your message! I'm **Sitekick**, your AI site assistant.\n\n> The backend isn't connected yet — once it's running, I'll have full access to the knowledge base.\n\nIn the meantime, you can set up the backend with:\n```bash\ndocker compose -f docker/docker-compose.yaml up -d\n```",
                 timestamp: new Date(),
             };
             setMessages((prev) => [...prev, fallback]);
@@ -185,7 +185,7 @@ export default function ChatPage() {
                     <Compass className="h-4.5 w-4.5 text-white" />
                 </div>
                 <div className="flex-1">
-                    <h2 className="text-sm font-semibold">PagePilot</h2>
+                    <h2 className="text-sm font-semibold">Sitekick</h2>
                     <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block" />
                         Online · AI Assistant
@@ -212,7 +212,7 @@ export default function ChatPage() {
                             <Sparkles className="h-8 w-8 text-white" />
                         </div>
                         <h3 className="text-lg font-semibold mb-1">
-                            Welcome to PagePilot
+                            Welcome to Sitekick
                         </h3>
                         <p className="text-sm text-muted-foreground max-w-[280px] mx-auto leading-relaxed">
                             I&apos;m your AI site assistant. Ask me anything about the product,
@@ -382,7 +382,7 @@ export default function ChatPage() {
                     </button>
                 </div>
                 <p className="text-[10px] text-muted-foreground text-center mt-2">
-                    Powered by <span className="font-semibold gradient-text">PagePilot</span> · AI Site Representative
+                    Powered by <span className="font-semibold gradient-text">Sitekick</span> · AI Site Representative
                 </p>
             </div>
         </div>

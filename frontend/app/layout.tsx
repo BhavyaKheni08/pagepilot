@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PagePilot — AI Site Representative",
+  title: "Sitekick — AI Site Representative",
   description:
     "Autonomous multi-agent site representative powered by LangGraph. Manage your AI, track leads, and deploy the chat widget.",
 };

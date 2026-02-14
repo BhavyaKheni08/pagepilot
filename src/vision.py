@@ -26,7 +26,7 @@ import httpx
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from pagepilot_config import (
+from sitekick_config import (
     DATA_DIR,
     DEBUG,
     OLLAMA_BASE_URL,

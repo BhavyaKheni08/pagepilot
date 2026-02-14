@@ -13,12 +13,12 @@ from typing import Optional
 
 import chromadb
 
-from pagepilot_config import CHROMA_COLLECTION, DEBUG, VECTOR_DIR
+from sitekick_config import CHROMA_COLLECTION, DEBUG, VECTOR_DIR
 from _embeddings import get_embedding_function
 
 
 def _get_collection():
-    """Get the existing PagePilot collection."""
+    """Get the existing Sitekick collection."""
     client = chromadb.PersistentClient(path=str(VECTOR_DIR))
     ef = get_embedding_function()
     return client.get_collection(

@@ -15,7 +15,7 @@ from typing import Optional
 import chromadb
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from pagepilot_config import (
+from sitekick_config import (
     CHROMA_COLLECTION,
     CHUNK_OVERLAP,
     CHUNK_SIZE,
@@ -31,7 +31,7 @@ def _get_chroma_client() -> chromadb.ClientAPI:
 
 
 def _get_or_create_collection(client: chromadb.ClientAPI):
-    """Get or create the main PagePilot collection."""
+    """Get or create the main Sitekick collection."""
     ef = get_embedding_function()
     return client.get_or_create_collection(
         name=CHROMA_COLLECTION,

@@ -1,5 +1,5 @@
 """
-PagePilot — Recursive Site Crawler (Crawl4AI)
+Sitekick — Recursive Site Crawler (Crawl4AI)
 ===============================================
 Crawls a target website using AsyncWebCrawler, stays within
 the same domain, respects depth limits, and returns clean
@@ -89,6 +89,8 @@ class SiteCrawler:
 
         browser_cfg = BrowserConfig(headless=True, verbose=False)
         crawl_cfg = CrawlerRunConfig(
+            wait_until="domcontentloaded",
+            page_timeout=90000,
             word_count_threshold=10,       # skip pages with barely any content
             excluded_tags=["nav", "footer", "header", "aside"],
         )

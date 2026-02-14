@@ -1,5 +1,5 @@
 """
-PagePilot Graph — Node sub-package
+Sitekick Graph — Node sub-package
 ====================================
 Re-exports all LangGraph node functions for clean imports.
 
@@ -19,10 +19,10 @@ from backend.app.graph.nodes.verifier import verifier_node  # noqa: F401
 # Navigate and research are defined below (migrated from the flat nodes.py)
 # so that builder.py can import everything from one place.
 
-from backend.app.graph.state import PagePilotState
+from backend.app.graph.state import SitekickState
 
 
-async def navigate(state: PagePilotState) -> dict:
+async def navigate(state: SitekickState) -> dict:
     """
     Classify the user's intent and decide the next agent.
     Updates: intent, confidence, next_agent
@@ -36,7 +36,7 @@ async def navigate(state: PagePilotState) -> dict:
     }
 
 
-async def research(state: PagePilotState) -> dict:
+async def research(state: SitekickState) -> dict:
     """
     Retrieve relevant content from pgvector and draft a response.
     Respects ``correction_instruction`` from the Verifier for

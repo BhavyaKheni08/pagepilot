@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import chromadb
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from pagepilot_config import (
+from sitekick_config import (
     CHROMA_COLLECTION,
     DEBUG,
     VECTOR_DIR,
@@ -61,7 +61,7 @@ def _get_chroma_client() -> chromadb.ClientAPI:
 
 
 def _get_or_create_collection(client: chromadb.ClientAPI):
-    """Get or create the main PagePilot collection."""
+    """Get or create the main Sitekick collection."""
     ef = get_embedding_function()
     return client.get_or_create_collection(
         name=CHROMA_COLLECTION,
@@ -90,6 +90,7 @@ def ingest_document(
     source_url: str,
     *,
     force: bool = False,
+    **kwargs,
 ) -> dict:
     """
     Ingest a Markdown file into ChromaDB using Sweet-Spot chunking.
@@ -149,6 +150,8 @@ def ingest_document(
             "chunk_index": i,
             "total_chunks": len(chunks),
             "chunk_size": len(chunks[i]),
+            "word_count": kwargs.get("word_count", 0),
+            "created_at": datetime.now(timezone.utc).isoformat(),
         }
         for i in range(len(chunks))
     ]
@@ -356,6 +359,41 @@ def _delete_by_source(collection, source_url: str, data_type: Optional[str] = No
     except Exception:
         pass
     return 0
+
+
+def list_sources() -> dict:
+    """
+    List all known sources (URLs/filenames) and their chunk counts from the collection.
+    Returns {"sources": [{"source_url": str, "chunk_count": int}, ...], "total": int}.
+    """
+    client = _get_chroma_client()
+    try:
+        collection = client.get_collection(
+            name=CHROMA_COLLECTION,
+            embedding_function=get_embedding_function(),
+        )
+        result = collection.get(include=["metadatas"])
+        metadatas = result.get("metadatas") or []
+        by_source: dict[str, dict] = {}
+        for m in metadatas:
+            if m and "source" in m:
+                s = m["source"]
+                if s not in by_source:
+                    by_source[s] = {
+                        "source_url": s,
+                        "chunk_count": 0,
+                        "word_count": m.get("word_count", 0),
+                        "created_at": m.get("created_at", "Just now"),
+                        "type": m.get("type", "unknown")
+                    }
+                by_source[s]["chunk_count"] += 1
+        
+        sources = sorted(by_source.values(), key=lambda x: x["source_url"])
+        return {"sources": sources, "total": len(by_source)}
+    except Exception as e:
+        if DEBUG:
+            print(f"[Librarian] list_sources error: {e}")
+        return {"sources": [], "total": 0}
 
 
 def get_collection_stats() -> dict:

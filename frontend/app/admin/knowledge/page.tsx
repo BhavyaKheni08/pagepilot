@@ -20,7 +20,7 @@ const DEMO_CHUNKS: Chunk[] = [
     {
         id: 1,
         content:
-            "# Getting Started\n\nPagePilot is an autonomous AI agent that represents your website to visitors. It crawls your content, learns about your product, and engages users in natural conversation.",
+            "# Getting Started\n\nSitekick is an autonomous AI agent that represents your website to visitors. It crawls your content, learns about your product, and engages users in natural conversation.",
         source_url: "https://example.com/docs/getting-started",
         title: "Getting Started Guide",
         headings: "h1: Getting Started",
@@ -38,7 +38,7 @@ const DEMO_CHUNKS: Chunk[] = [
     {
         id: 3,
         content:
-            "### API Integration\n\nConnect PagePilot to your existing tools via our REST API. Supports webhooks for lead capture, conversation events, and analytics callbacks.",
+            "### API Integration\n\nConnect Sitekick to your existing tools via our REST API. Supports webhooks for lead capture, conversation events, and analytics callbacks.",
         source_url: "https://example.com/docs/api",
         title: "API Docs",
         headings: "h1: Docs > h2: Integration > h3: API Integration",
@@ -47,10 +47,10 @@ const DEMO_CHUNKS: Chunk[] = [
     {
         id: 4,
         content:
-            "## Competitor Comparison\n\nUnlike traditional chatbots, PagePilot uses a multi-agent architecture (Navigator → Researcher → Closer → Verifier) to ensure every response is grounded, on-brand, and conversion-optimized.",
-        source_url: "https://example.com/why-pagepilot",
-        title: "Why PagePilot",
-        headings: "h1: Why PagePilot > h2: Competitor Comparison",
+            "## Competitor Comparison\n\nUnlike traditional chatbots, Sitekick uses a multi-agent architecture (Navigator → Researcher → Closer → Verifier) to ensure every response is grounded, on-brand, and conversion-optimized.",
+        source_url: "https://example.com/why-sitekick",
+        title: "Why Sitekick",
+        headings: "h1: Why Sitekick > h2: Competitor Comparison",
         chunk_index: 1,
     },
 ];

@@ -1,5 +1,5 @@
 """
-PagePilot — Document Processor
+Sitekick — Document Processor
 ================================
 Splits crawled Markdown into semantically meaningful chunks
 based on heading structure, generates embeddings via the

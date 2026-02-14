@@ -1,8 +1,8 @@
-# PagePilot — System Logic Guide
+# Sitekick — System Logic Guide
 
 > **How four AI agents, a vector database, and a self-correction loop turn a static website into a living sales conversation.**
 
-This document provides an in-depth technical explanation of every phase in PagePilot's query lifecycle. It is intended for engineers, contributors, and technical evaluators who want to understand the system's internal mechanics beyond the README's overview.
+This document provides an in-depth technical explanation of every phase in Sitekick's query lifecycle. It is intended for engineers, contributors, and technical evaluators who want to understand the system's internal mechanics beyond the README's overview.
 
 ---
 
@@ -22,7 +22,7 @@ This document provides an in-depth technical explanation of every phase in PageP
 
 ## 1. System Overview
 
-PagePilot is an **autonomous multi-agent site representative** built on a LangGraph state machine. Unlike traditional chatbots that rely on a single prompt-response cycle, PagePilot decomposes each interaction into specialised phases, each handled by a purpose-built agent:
+Sitekick is an **autonomous multi-agent site representative** built on a LangGraph state machine. Unlike traditional chatbots that rely on a single prompt-response cycle, Sitekick decomposes each interaction into specialised phases, each handled by a purpose-built agent:
 
 | Agent | File | Responsibility |
 |-------|------|----------------|
@@ -31,7 +31,7 @@ PagePilot is an **autonomous multi-agent site representative** built on a LangGr
 | **Closer** | `graph/nodes/closer.py` | Conversion scoring + CTA injection |
 | **Verifier** | `graph/nodes/verifier.py` | Quality-control critic (3 checks) |
 
-These agents communicate through a shared `PagePilotState` (defined in `graph/state.py`), a `TypedDict` that carries all context between nodes. Each node function reads from the state, performs its work, and returns a **partial state update** — a dict containing only the keys it changed. LangGraph merges these updates automatically.
+These agents communicate through a shared `SitekickState` (defined in `graph/state.py`), a `TypedDict` that carries all context between nodes. Each node function reads from the state, performs its work, and returns a **partial state update** — a dict containing only the keys it changed. LangGraph merges these updates automatically.
 
 ---
 
@@ -39,7 +39,7 @@ These agents communicate through a shared `PagePilotState` (defined in `graph/st
 
 ### The Pipeline
 
-Before any conversation happens, PagePilot must ingest and learn a website's content. This is a three-stage pipeline:
+Before any conversation happens, Sitekick must ingest and learn a website's content. This is a three-stage pipeline:
 
 ```
 ┌──────────────┐     ┌───────────────────┐     ┌──────────────────────┐
@@ -177,7 +177,7 @@ On the retry loop, the Researcher reads this instruction and adjusts its approac
 - It may rephrase the draft to remove unsupported Claims.
 - It may retrieve additional chunks to fill gaps identified by the Verifier.
 
-This correction-aware re-retrieval is what gives PagePilot its ability to self-correct without human intervention.
+This correction-aware re-retrieval is what gives Sitekick its ability to self-correct without human intervention.
 
 ---
 
@@ -416,7 +416,7 @@ Here's a concrete example of the state evolving through all phases:
 
 ## 8. Error Handling Philosophy
 
-PagePilot follows a consistent error-handling philosophy across all components:
+Sitekick follows a consistent error-handling philosophy across all components:
 
 | Component | Failure Mode | Behaviour |
 |-----------|-------------|-----------|
@@ -479,7 +479,7 @@ User Browser                Frontend (Next.js)              Backend (FastAPI)
 
 ## Summary
 
-PagePilot is not a chatbot with a static prompt. It is a **dynamic, multi-agent system** where:
+Sitekick is not a chatbot with a static prompt. It is a **dynamic, multi-agent system** where:
 
 - The **Navigator** decides whether to inform or sell.
 - The **Researcher** grounds every answer in real website content.

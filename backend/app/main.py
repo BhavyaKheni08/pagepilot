@@ -1,5 +1,5 @@
 """
-PagePilot — FastAPI Entry Point
+Sitekick — FastAPI Entry Point
 ================================
 Initializes the FastAPI application, registers routers,
 and configures middleware for the autonomous multi-agent
@@ -24,14 +24,14 @@ async def lifespan(app: FastAPI):
     """
     # TODO: initialize DB pool & verify pgvector extension
     # TODO: warm-up LLM provider connection
-    print(f"🚀 PagePilot starting — LLM provider: {settings.LLM_PROVIDER}")
+    print(f"🚀 Sitekick starting — LLM provider: {settings.LLM_PROVIDER}")
     yield
-    print("🛑 PagePilot shutting down…")
+    print("🛑 Sitekick shutting down…")
 
 
 # ── App Factory ─────────────────────────────────────────────
 app = FastAPI(
-    title="PagePilot",
+    title="Sitekick",
     description="Autonomous multi-agent site representative powered by LangGraph.",
     version="0.1.0",
     lifespan=lifespan,
@@ -60,4 +60,4 @@ async def health_check():
 # ── Root ────────────────────────────────────────────────────
 @app.get("/", tags=["system"])
 async def root():
-    return {"message": "Welcome to PagePilot 🧭"}
+    return {"message": "Welcome to Sitekick 🧭"}

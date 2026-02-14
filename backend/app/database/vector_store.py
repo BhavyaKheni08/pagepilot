@@ -1,5 +1,5 @@
 """
-PagePilot — pgvector Store
+Sitekick — pgvector Store
 ============================
 Manages the embeddings table in PostgreSQL + pgvector.
 Provides upsert (dedup by URL), similarity search, and

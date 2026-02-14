@@ -19,12 +19,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import chromadb
 
-from pagepilot_config import CHROMA_COLLECTION, DEBUG, VECTOR_DIR
+from sitekick_config import CHROMA_COLLECTION, DEBUG, VECTOR_DIR
 from src._embeddings import get_embedding_function
 
 
 def _get_collection():
-    """Get the existing PagePilot collection."""
+    """Get the existing Sitekick collection."""
     client = chromadb.PersistentClient(path=str(VECTOR_DIR))
     ef = get_embedding_function()
     return client.get_collection(
@@ -59,6 +59,51 @@ def retrieve(
         where=where_filter,
         include=["documents", "metadatas", "distances"],
     )
+
+    # ── Fallback logic for URL variations (e.g. www. prefix, trailing slashes) ──
+    if (not results or not results["documents"] or not results["documents"][0]) and source_filter:
+        def get_variations(u: str) -> list[str]:
+            # Basic normalization variations
+            variants = []
+            
+            # 1. Toggle www
+            if "://www." in u:
+                variants.append(u.replace("://www.", "://"))
+            elif "://" in u:
+                variants.append(u.replace("://", "://www."))
+            
+            # 2. Toggle trailing slash
+            for v in list(variants) + [u]:
+                if v.endswith("/"):
+                    variants.append(v[:-1])
+                else:
+                    variants.append(v + "/")
+            
+            # 3. Protocol toggle (less common but worth it)
+            for v in list(variants) + [u]:
+                if v.startswith("https://"):
+                    variants.append(v.replace("https://", "http://"))
+                elif v.startswith("http://"):
+                    variants.append(v.replace("http://", "https://"))
+            
+            return list(set(variants))
+
+        variations = get_variations(source_filter)
+        for alt in variations:
+            if alt == source_filter:
+                continue
+            if DEBUG:
+                print(f"[Scout] No exact match for {source_filter}, trying {alt}...")
+            results = collection.query(
+                query_texts=[query],
+                n_results=top_k,
+                where={"source": alt},
+                include=["documents", "metadatas", "distances"],
+            )
+            if results and results["documents"] and results["documents"][0]:
+                if DEBUG:
+                    print(f"[Scout] ✓ Found chunks using variation: {alt}")
+                break
 
     if not results or not results["documents"] or not results["documents"][0]:
         if DEBUG:

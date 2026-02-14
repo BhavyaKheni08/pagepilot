@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────
-# PagePilot — Docker Compose
+# Sitekick — Docker Compose
 # PostgreSQL 16 + pgvector extension
 # ─────────────────────────────────────────────────────────────
 
@@ -9,31 +9,31 @@ services:
   # ── PostgreSQL + pgvector ────────────────────────────────
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: pagepilot-postgres
+    container_name: sitekick-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pagepilot}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pagepilot_secret}
-      POSTGRES_DB: ${POSTGRES_DB:-pagepilot_db}
+      POSTGRES_USER: ${POSTGRES_USER:-sitekick}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sitekick_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-sitekick_db}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pagepilot} -d ${POSTGRES_DB:-pagepilot_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sitekick} -d ${POSTGRES_DB:-sitekick_db}"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 10s
     networks:
-      - pagepilot-net
+      - sitekick-net
 
   # ── Backend (FastAPI) ────────────────────────────────────
   backend:
     build:
       context: ../backend
       dockerfile: Dockerfile
-    container_name: pagepilot-backend
+    container_name: sitekick-backend
     restart: unless-stopped
     env_file:
       - ../.env.example
@@ -46,14 +46,14 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - pagepilot-net
+      - sitekick-net
 
 volumes:
   pgdata:
     driver: local
-    name: pagepilot_pgdata
+    name: sitekick_pgdata
 
 networks:
-  pagepilot-net:
+  sitekick-net:
     driver: bridge
-    name: pagepilot-network
+    name: sitekick-network

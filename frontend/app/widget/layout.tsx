@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "PagePilot Chat",
+    title: "Sitekick Chat",
     description: "AI-powered site assistant chat widget.",
 };
 

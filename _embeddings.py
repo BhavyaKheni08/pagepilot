@@ -1,11 +1,11 @@
 """
-PagePilot — Embedding Function Factory
+Sitekick — Embedding Function Factory
 ───────────────────────────────────────
 Returns a ChromaDB-compatible embedding function
 based on the current provider configuration.
 """
 
-from pagepilot_config import (
+from sitekick_config import (
     EMBEDDING_MODEL,
     GEMINI_API_KEY,
     OPENAI_API_KEY,
