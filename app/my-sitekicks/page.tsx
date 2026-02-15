@@ -27,11 +27,25 @@ export default async function MySitekicksPage() {
   if (hasApiConfig()) {
     try {
       const { sources } = await getSources();
-      items = sources.map((s) => ({
-        id: sourceUrlToSitekickId(s.source_url),
-        domain: sourceUrlToDomain(s.source_url),
-        chunkCount: s.chunk_count,
-      }));
+
+      const itemsMap = new Map<string, { id: string; domain: string; chunkCount: number }>();
+
+      for (const s of sources) {
+        const id = sourceUrlToSitekickId(s.source_url);
+
+        if (itemsMap.has(id)) {
+          const existing = itemsMap.get(id)!;
+          existing.chunkCount += s.chunk_count;
+        } else {
+          itemsMap.set(id, {
+            id,
+            domain: sourceUrlToDomain(s.source_url),
+            chunkCount: s.chunk_count,
+          });
+        }
+      }
+
+      items = Array.from(itemsMap.values());
     } catch {
       items = [];
     }

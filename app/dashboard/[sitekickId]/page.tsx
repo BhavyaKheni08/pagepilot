@@ -5,7 +5,6 @@ import { NeuralStateCard } from "@/components/dashboard/NeuralStateCard";
 import { PulseStreamCard } from "@/components/dashboard/PulseStreamCard";
 import { SitekickChatCard } from "@/components/dashboard/SitekickChatCard";
 import {
-  MOCK_EMBED_SCRIPT,
   MOCK_NEURAL_PATHS,
   MOCK_PULSE_SESSIONS,
 } from "@/lib/mock/dashboard";
@@ -21,6 +20,18 @@ function sitekickIdToSourceUrl(sitekickId: string): string {
   return `https://${domain}`;
 }
 
+function generateEmbedScript(sitekickId: string) {
+  const apiUrl = process.env.NEXT_PUBLIC_SITEKICK_API || "http://localhost:8000";
+  // The loader is at /static/sitekick-loader.js
+  const loaderUrl = `${apiUrl}/static/sitekick-loader.js`;
+
+  return `<script 
+  src="${loaderUrl}" 
+  data-site-id="${sitekickId}" 
+  data-api-key="replace-with-your-api-key"
+></script>`;
+}
+
 export default async function DashboardPage({
   params,
 }: {
@@ -29,6 +40,7 @@ export default async function DashboardPage({
   const { sitekickId } = await params;
   const domain = domainFromId(sitekickId);
   const sourceUrl = sitekickIdToSourceUrl(sitekickId);
+  const embedScript = generateEmbedScript(sitekickId);
 
   let neuralPaths: any[] = [];
   let chunkCount = 0;
@@ -122,7 +134,7 @@ export default async function DashboardPage({
             />
           </div>
           <div className="lg:col-span-1">
-            <DeploymentCard sitekickId={sitekickId} embedScript={MOCK_EMBED_SCRIPT} />
+            <DeploymentCard sitekickId={sitekickId} embedScript={embedScript} />
           </div>
           <div className="lg:col-span-1 h-full flex flex-col min-h-0">
             <NeuralStateCard paths={neuralPaths.length > 0 ? neuralPaths : (hasApiConfig() ? [] : MOCK_NEURAL_PATHS)} />
