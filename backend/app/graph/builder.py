@@ -36,14 +36,10 @@ from typing import Any, Literal
 
 from langgraph.graph import END, StateGraph
 
-from backend.app.graph.state import SitekickState
+from app.graph.state import SitekickState
 
 # ── Node imports ────────────────────────────────────────────
-# We import from the *original* flat nodes file for navigate/research
-# and from the new nodes/ sub-package for closer/verifier.
-from backend.app.graph.nodes import navigate, research
-from backend.app.graph.nodes.closer import closer_node
-from backend.app.graph.nodes.verifier import verifier_node
+from app.graph.nodes import navigate, research, closer_node, verifier_node
 
 logger = logging.getLogger(__name__)
 

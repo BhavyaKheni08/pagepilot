@@ -24,7 +24,7 @@ import logging
 import re
 from typing import Any
 
-from backend.app.graph.state import (
+from app.graph.state import (
     LeadInfo,
     SitekickState,
     SessionMetrics,

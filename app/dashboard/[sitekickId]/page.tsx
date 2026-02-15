@@ -33,71 +33,78 @@ export default async function DashboardPage({
   let neuralPaths: any[] = [];
   let chunkCount = 0;
   let actualSourceUrl = sourceUrl;
+
   if (hasApiConfig()) {
     try {
       const { sources } = await getSources();
-      // Filter sources for this domain
-      neuralPaths = sources
-        .filter((s) => {
-          const urlMatch = s.source_url.replace(/^https?:\/\//, "").replace(/^www\./, "").startsWith(domain);
-          return urlMatch;
-        })
-        .map((s) => {
-          // Extract path from URL
-          let path = "/";
-          try {
-            const urlObj = new URL(s.source_url);
-            path = urlObj.pathname + urlObj.search;
-          } catch {
-            path = s.source_url;
-          }
+      const filteredSources = sources.filter((s: any) => {
+        const urlMatch = s.source_url.replace(/^https?:\/\//, "").replace(/^www\./, "").startsWith(domain);
+        return urlMatch;
+      });
 
-          return {
-            path,
-            fullUrl: s.source_url,
-            tokens: `${(s.chunk_count * 0.5).toFixed(1)}k`,
-            wordCount: s.word_count,
-            status: "READY" as const,
-            updated: s.created_at ? new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now",
-          };
-        });
+      neuralPaths = filteredSources.map((s: any) => {
+        // Extract path from URL
+        let path = "/";
+        try {
+          const urlObj = new URL(s.source_url);
+          path = urlObj.pathname + urlObj.search;
+        } catch {
+          path = s.source_url;
+        }
 
-      const match = sources.find(
-        (s) =>
+        return {
+          path,
+          fullUrl: s.source_url,
+          tokens: `${(s.chunk_count * 0.5).toFixed(1)}k`,
+          wordCount: s.word_count,
+          status: "READY" as const,
+          updated: s.created_at ? new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now",
+        };
+      });
+
+      const totalChunksAcrossSources = filteredSources.reduce((sum: number, s: any) => sum + (s.chunk_count || 0), 0);
+
+      const match = filteredSources.find(
+        (s: any) =>
           s.source_url === sourceUrl ||
           s.source_url === `https://www.${domain}` ||
           s.source_url.replace(/^https?:\/\//, "").replace(/^www\./, "") === domain
       );
+
       if (match) {
-        chunkCount = match.chunk_count;
-        // Use the actual URL from the DB to ensure exact match in retriever
+        chunkCount = totalChunksAcrossSources;
         actualSourceUrl = match.source_url;
+      } else {
+        chunkCount = totalChunksAcrossSources;
       }
-    } catch {
+    } catch (err) {
+      console.error("Failed to load sources:", err);
       chunkCount = 0;
     }
   }
 
-  const vitality = {
-    totalChats: chunkCount,
-    totalChatsChange: "",
-    leadsCaptured: 0,
-    leadsChange: "",
-    tokensUsed: Math.min(chunkCount * 500, 1_000_000),
-    tokensLimit: 1_000_000,
-  };
-
   let pulseSessions = MOCK_PULSE_SESSIONS;
+  let totalSessionCount = 0;
   if (hasApiConfig()) {
     try {
       const realSessions = await getSessions();
+      totalSessionCount = realSessions.length;
       if (realSessions.length > 0) {
         pulseSessions = realSessions;
       }
-    } catch {
-      // Fallback to mock
+    } catch (err) {
+      console.error("Failed to load sessions:", err);
     }
   }
+
+  const vitality = {
+    totalChats: totalSessionCount || pulseSessions.length,
+    totalChatsChange: "",
+    leadsCaptured: 0,
+    leadsChange: "",
+    tokensUsed: chunkCount * 500,
+    tokensLimit: 1_000_000,
+  };
 
   return (
     <div className="flex flex-col min-h-0">

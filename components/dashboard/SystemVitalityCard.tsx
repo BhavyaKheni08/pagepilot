@@ -21,7 +21,7 @@ export function SystemVitalityCard({
   tokensLimit,
 }: SystemVitalityCardProps) {
   const tokenPct = Math.round((tokensUsed / tokensLimit) * 100);
-  const tokensUsedK = (tokensUsed / 1000).toFixed(0);
+  const tokensUsedK = (tokensUsed / 1000).toFixed(1);
   const tokensLimitM = (tokensLimit / 1_000_000).toFixed(0);
 
   return (

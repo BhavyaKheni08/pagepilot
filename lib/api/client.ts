@@ -85,15 +85,18 @@ export async function ask(
   chatHistory?: ChatMessage[],
   sessionId?: string
 ): Promise<AskResponse> {
-  return fetchApi<AskResponse>("/chat/ask", {
+  // Map to the new standardized multi-agent endpoint
+  const res = await fetchApi<any>("/chat", {
     method: "POST",
     body: JSON.stringify({
-      source_url: sourceUrl,
-      question,
-      chat_history: chatHistory ?? [],
-      session_id: sessionId,
+      user_message: question,
+      session_id: sessionId ?? "default",
     }),
   });
+
+  return {
+    answer: res.response
+  };
 }
 
 export async function getProvider(): Promise<ProviderResponse> {

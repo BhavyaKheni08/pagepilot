@@ -14,9 +14,10 @@ from typing import Any
 
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 from pgvector.psycopg2 import register_vector
 
-from config.settings import settings
+from app.config.settings import settings
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,8 @@ class VectorStore:
     3. Search:    cosine-similarity nearest-neighbour lookup.
     """
 
+    _pool: psycopg2.pool.ThreadedConnectionPool | None = None
+
     def __init__(
         self,
         table_name: str = DEFAULT_TABLE,
@@ -43,38 +46,59 @@ class VectorStore:
     ) -> None:
         self.table_name = table_name
         self.dimensions = dimensions or settings.EMBEDDING_DIMENSIONS
-        self._conn: psycopg2.extensions.connection | None = None
 
-    # ── Connection management ───────────────────────────────
-    def _get_conn(self) -> psycopg2.extensions.connection:
-        """
-        Return an open psycopg2 connection, reconnecting if needed.
-        Registers the pgvector type adaptor on every new connection.
-        """
-        if self._conn is None or self._conn.closed:
+    @classmethod
+    def initialize_pool(cls):
+        """Initialize the connection pool."""
+        if cls._pool is None:
             try:
-                self._conn = psycopg2.connect(
+                cls._pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=20,
                     host=settings.POSTGRES_HOST,
                     port=settings.POSTGRES_PORT,
                     dbname=settings.POSTGRES_DB,
                     user=settings.POSTGRES_USER,
                     password=settings.POSTGRES_PASSWORD,
-                    cursor_factory=psycopg2.extras.RealDictCursor,
                     connect_timeout=10,
                 )
-                self._conn.autocommit = False
-                register_vector(self._conn)
-                logger.info("Connected to PostgreSQL at %s:%s", settings.POSTGRES_HOST, settings.POSTGRES_PORT)
-            except psycopg2.OperationalError as exc:
-                logger.error("Database connection failed: %s", exc)
+                logger.info("Database connection pool initialized.")
+            except Exception as e:
+                logger.error(f"Failed to initialize database pool: {e}")
                 raise
-        return self._conn
+
+    @classmethod
+    def close_pool(cls):
+        """Close the connection pool."""
+        if cls._pool:
+            cls._pool.closeall()
+            cls._pool = None
+            logger.info("Database connection pool closed.")
+
+    def _get_conn(self) -> psycopg2.extensions.connection:
+        """
+        Acquire a connection from the pool.
+        """
+        if self._pool is None:
+            self.initialize_pool()
+        
+        try:
+            conn = self._pool.getconn()
+            # Register vector adaptor on the connection
+            register_vector(conn)
+            return conn
+        except Exception as e:
+            logger.error(f"Failed to get connection from pool: {e}")
+            raise
+
+    def _release_conn(self, conn):
+        """Release a connection back to the pool."""
+        if self._pool and conn:
+            self._pool.putconn(conn)
 
     def close(self) -> None:
-        """Close the underlying connection."""
-        if self._conn and not self._conn.closed:
-            self._conn.close()
-            logger.info("Database connection closed.")
+        """Deprecated: Connection management is now pooled."""
+        pass
 
     # ── Schema Bootstrap ────────────────────────────────────
     async def ensure_table(self) -> None:
@@ -84,7 +108,7 @@ class VectorStore:
         """
         conn = self._get_conn()
         try:
-            with conn.cursor() as cur:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 # Extension
                 cur.execute("CREATE EXTENSION IF NOT EXISTS vector;")
 
@@ -101,7 +125,12 @@ class VectorStore:
                         content_hash  TEXT NOT NULL,
                         metadata      JSONB DEFAULT '{{}}'::jsonb,
                         created_at    TIMESTAMPTZ DEFAULT NOW(),
-                        updated_at    TIMESTAMPTZ DEFAULT NOW()
+                        updated_at    TIMESTAMPTZ DEFAULT NOW(),
+                        parent_header TEXT DEFAULT '',
+                        modality      TEXT DEFAULT 'text',
+                        search_vector tsvector GENERATED ALWAYS AS (
+                            to_tsvector('english', content || ' ' || title || ' ' || headings)
+                        ) STORED
                     );
                 """)
 
@@ -111,21 +140,29 @@ class VectorStore:
                     ON {self.table_name} (source_url, content_hash);
                 """)
 
-                # HNSW index for fast ANN search (better for concurrent writes than IVFFlat)
+                # HNSW index for fast ANN search
                 cur.execute(f"""
                     CREATE INDEX IF NOT EXISTS idx_{self.table_name}_hnsw
                     ON {self.table_name}
                     USING hnsw (embedding vector_cosine_ops)
                     WITH (m = 16, ef_construction = 64);
                 """)
+                
+                # GIN index for fast Full-Text Search
+                cur.execute(f"""
+                    CREATE INDEX IF NOT EXISTS idx_{self.table_name}_search
+                    ON {self.table_name} USING GIN (search_vector);
+                """)
 
             conn.commit()
-            logger.info("Table '%s' is ready (dims=%d).", self.table_name, self.dimensions)
+            logger.info("Table '%s' is ready with Hybrid Search support.", self.table_name)
 
         except Exception as exc:
             conn.rollback()
             logger.error("Schema bootstrap failed: %s", exc)
             raise
+        finally:
+            self._release_conn(conn)
 
     # ── Upsert ──────────────────────────────────────────────
     async def upsert_documents(
@@ -134,109 +171,141 @@ class VectorStore:
         embeddings: list[list[float]],
         metadatas: list[dict[str, Any]],
         source_url: str,
-    ) -> int:
+    ) -> None:
         """
-        Insert chunks into the vector table. If a row with the
-        same ``(source_url, content_hash)`` already exists it is
-        updated in place (ON CONFLICT … DO UPDATE).
-
-        Parameters
-        ----------
-        texts       : chunk text content
-        embeddings  : corresponding embedding vectors
-        metadatas   : per-chunk metadata dicts
-        source_url  : the URL these chunks originate from
-
-        Returns
-        -------
-        int : number of rows upserted
+        Insert or update documents in the vector store.
+        Uses (source_url, content_hash) for conflict detection.
         """
-        await self.ensure_table()
+        if not texts:
+            return
+
+        import hashlib
+
         conn = self._get_conn()
-
-        upserted = 0
-
         try:
-            with conn.cursor() as cur:
-                for text, emb, meta in zip(texts, embeddings, metadatas):
-                    content_hash = meta.get("content_hash", "")
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                for i in range(len(texts)):
+                    content = texts[i]
+                    embedding = embeddings[i]
+                    meta = metadatas[i]
+                    
+                    # Generate content hash for dedup
+                    content_hash = hashlib.md5(content.encode("utf-8")).hexdigest()
+                    
+                    # Extract fields from metadata if available
                     title = meta.get("title", "")
                     headings = meta.get("headings", "")
                     chunk_index = meta.get("chunk_index", 0)
-
-                    # Strip heavy keys before storing as JSONB
-                    store_meta = {
-                        k: v for k, v in meta.items()
-                        if k not in ("content_hash", "title", "headings", "chunk_index")
-                    }
-
-                    cur.execute(
-                        f"""
-                        INSERT INTO {self.table_name}
-                            (content, source_url, embedding, title, headings,
-                             chunk_index, content_hash, metadata, updated_at)
-                        VALUES
-                            (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (source_url, content_hash)
-                        DO UPDATE SET
-                            content      = EXCLUDED.content,
-                            embedding    = EXCLUDED.embedding,
-                            title        = EXCLUDED.title,
-                            headings     = EXCLUDED.headings,
-                            chunk_index  = EXCLUDED.chunk_index,
-                            metadata     = EXCLUDED.metadata,
-                            updated_at   = EXCLUDED.updated_at
-                        """,
-                        (
-                            text,
-                            source_url,
-                            emb,
-                            title,
-                            headings,
-                            chunk_index,
-                            content_hash,
-                            psycopg2.extras.Json(store_meta),
-                            datetime.now(timezone.utc),
-                        ),
-                    )
-                    upserted += 1
-
+                    parent_header = meta.get("parent_header", "")
+                    modality = meta.get("modality", "text")
+                    
+                    query = f"""
+                        INSERT INTO {self.table_name} (
+                            content, source_url, embedding, title, headings, 
+                            chunk_index, content_hash, metadata, parent_header, modality,
+                            updated_at
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+                        ON CONFLICT (source_url, content_hash) DO UPDATE SET
+                            embedding = EXCLUDED.embedding,
+                            metadata = EXCLUDED.metadata,
+                            updated_at = NOW()
+                    """
+                    cur.execute(query, (
+                        content, source_url, embedding, title, headings,
+                        chunk_index, content_hash, psycopg2.extras.Json(meta),
+                        parent_header, modality
+                    ))
             conn.commit()
-            logger.info(
-                "Upserted %d chunks for %s into '%s'.",
-                upserted, source_url, self.table_name,
-            )
-
-        except psycopg2.Error as exc:
+            logger.info("Upserted %d documents for %s", len(texts), source_url)
+        except Exception as e:
             conn.rollback()
-            logger.error("Upsert failed for %s: %s", source_url, exc)
+            logger.error("Failed to upsert documents: %s", e)
             raise
+        finally:
+            self._release_conn(conn)
 
-        return upserted
-
-    # ── Delete by URL ───────────────────────────────────────
-    async def delete_by_url(self, source_url: str) -> int:
+    # ── Similarity Search ───────────────────────────────────
+    async def hybrid_search(
+        self,
+        query_text: str,
+        query_embedding: list[float],
+        top_k: int = 5,
+        source_url_filter: str | None = None,
+    ) -> list[dict[str, Any]]:
         """
-        Remove all chunks for a given URL. Useful before
-        a full re-crawl of a single page.
+        Perform a Hybrid Search combining Vector Similarity and Keyword BM25.
+        Uses Reciprocal Rank Fusion (RRF) to merge the results.
         """
         conn = self._get_conn()
         try:
-            with conn.cursor() as cur:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                # 1. Vector Search Query
+                vector_q = f"""
+                    SELECT id, 1 AS rank_type
+                    FROM {self.table_name}
+                    {"WHERE source_url = %s" if source_url_filter else ""}
+                    ORDER BY embedding <=> %s::vector
+                    LIMIT {top_k * 2}
+                """
+                
+                # 2. Keyword Search Query (using ts_rank for BM25-like scoring)
+                keyword_q = f"""
+                    SELECT id, 2 AS rank_type
+                    FROM {self.table_name}
+                    WHERE search_vector @@ plainto_tsquery('english', %s)
+                    {"AND source_url = %s" if source_url_filter else ""}
+                    ORDER BY ts_rank(search_vector, plainto_tsquery('english', %s)) DESC
+                    LIMIT {top_k * 2}
+                """
+                
+                # Execute Vector Search
+                v_params = (source_url_filter, query_embedding) if source_url_filter else (query_embedding,)
+                cur.execute(vector_q, v_params)
+                vector_results = cur.fetchall()
+                
+                # Execute Keyword Search
+                k_params = (query_text, source_url_filter, query_text) if source_url_filter else (query_text, query_text)
+                cur.execute(keyword_q, k_params)
+                keyword_results = cur.fetchall()
+                
+                # 3. Reciprocal Rank Fusion (RRF)
+                # Purely based on position in results
+                rrf_scores = {} # id -> score
+                k = 60 # constant
+                
+                for i, row in enumerate(vector_results):
+                    doc_id = row["id"]
+                    rrf_scores[doc_id] = rrf_scores.get(doc_id, 0) + (1.0 / (k + i + 1))
+                    
+                for i, row in enumerate(keyword_results):
+                    doc_id = row["id"]
+                    rrf_scores[doc_id] = rrf_scores.get(doc_id, 0) + (1.0 / (k + i + 1))
+                
+                # Sort by score and take top_k
+                top_ids = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
+                
+                if not top_ids:
+                    return []
+                    
+                # 4. Fetch the actual content for the top IDs
+                target_ids = [tid for tid, _ in top_ids]
                 cur.execute(
-                    f"DELETE FROM {self.table_name} WHERE source_url = %s",
-                    (source_url,),
+                    f"SELECT id, content, source_url, title, headings, chunk_index, metadata FROM {self.table_name} WHERE id = ANY(%s)",
+                    (target_ids,)
                 )
-                deleted = cur.rowcount
-            conn.commit()
-            logger.info("Deleted %d rows for %s.", deleted, source_url)
-            return deleted
-        except psycopg2.Error as exc:
-            conn.rollback()
-            logger.error("Delete failed for %s: %s", source_url, exc)
-            raise
+                final_rows = cur.fetchall()
+                
+                # Re-sort to maintain RRF order
+                id_to_row = {row["id"]: dict(row) for row in final_rows}
+                return [id_to_row[tid] for tid, _ in top_ids if tid in id_to_row]
 
-    # ── Similarity Search ───────────────────────────────────
+        except Exception as exc:
+            logger.error("Hybrid search failed: %s", exc)
+            raise
+        finally:
+            self._release_conn(conn)
+
     async def similarity_search(
         self,
         query_embedding: list[float],
@@ -254,7 +323,7 @@ class VectorStore:
         """
         conn = self._get_conn()
         try:
-            with conn.cursor() as cur:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 where_clause = ""
                 params: list[Any] = [query_embedding, top_k]
 
@@ -271,10 +340,10 @@ class VectorStore:
                         headings,
                         chunk_index,
                         metadata,
-                        1 - (embedding <=> %s) AS score
+                        1 - (embedding <=> %s::vector) AS score
                     FROM {self.table_name}
                     {where_clause}
-                    ORDER BY embedding <=> %s
+                    ORDER BY embedding <=> %s::vector
                     LIMIT %s
                 """
 
@@ -290,17 +359,73 @@ class VectorStore:
         except psycopg2.Error as exc:
             logger.error("Similarity search failed: %s", exc)
             raise
+        finally:
+            self._release_conn(conn)
 
     # ── Stats ───────────────────────────────────────────────
     async def count(self, source_url: str | None = None) -> int:
         """Return the total number of stored chunks."""
         conn = self._get_conn()
-        with conn.cursor() as cur:
-            if source_url:
-                cur.execute(
-                    f"SELECT COUNT(*) AS cnt FROM {self.table_name} WHERE source_url = %s",
-                    (source_url,),
-                )
-            else:
-                cur.execute(f"SELECT COUNT(*) AS cnt FROM {self.table_name}")
-            return cur.fetchone()["cnt"]
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                if source_url:
+                    cur.execute(
+                        f"SELECT COUNT(*) AS cnt FROM {self.table_name} WHERE source_url = %s",
+                        (source_url,),
+                    )
+                else:
+                    cur.execute(f"SELECT COUNT(*) AS cnt FROM {self.table_name}")
+                return cur.fetchone()["cnt"]
+        finally:
+            self._release_conn(conn)
+
+    async def list_sources(self) -> dict[str, Any]:
+        """
+        List all unique source URLs and their chunk counts.
+        """
+        conn = self._get_conn()
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute(f"""
+                    SELECT 
+                        source_url, 
+                        COUNT(*) AS chunk_count,
+                        MAX(created_at) AS last_updated,
+                        SUM((metadata->>'word_count')::int) as word_count
+                    FROM {self.table_name}
+                    GROUP BY source_url
+                    ORDER BY last_updated DESC
+                """)
+                rows = cur.fetchall()
+                sources = []
+                for row in rows:
+                    sources.append({
+                        "source_url": row["source_url"],
+                        "chunk_count": row["chunk_count"],
+                        "word_count": row["word_count"] or 0,
+                        "created_at": row["last_updated"].isoformat() if row["last_updated"] else None
+                    })
+                return {
+                    "sources": sources,
+                    "total": len(sources)
+                }
+        finally:
+            self._release_conn(conn)
+
+    async def clear_all(self) -> bool:
+        """
+        Delete all records from the table.
+        """
+        conn = self._get_conn()
+        try:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute(f"TRUNCATE TABLE {self.table_name}")
+            conn.commit()
+            logger.info("Vector store collection cleared.")
+            return True
+        except Exception as e:
+            conn.rollback()
+            logger.error(f"Failed to clear collection: {e}")
+            return False
+        finally:
+            self._release_conn(conn)

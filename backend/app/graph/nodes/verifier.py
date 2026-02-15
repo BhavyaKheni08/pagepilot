@@ -23,8 +23,8 @@ from typing import Any
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
 
-from config.settings import settings
-from backend.app.graph.state import SitekickState, VerificationResult
+from app.config.settings import settings
+from app.graph.state import SitekickState, VerificationResult
 
 logger = logging.getLogger(__name__)
 

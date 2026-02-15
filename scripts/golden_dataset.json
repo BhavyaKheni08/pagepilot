@@ -1,0 +1,12 @@
+[
+    {
+        "question": "What is Sitekick?",
+        "ground_truth_context": "Autonomous multi-agent site representative",
+        "ground_truth_answer": "Sitekick is an autonomous multi-agent site representative powered by LangGraph."
+    },
+    {
+        "question": "How do I configure the LLM provider?",
+        "ground_truth_context": "LLM Provider Selection",
+        "ground_truth_answer": "You can configure the LLM provider using environment variables like GEMINI_API_KEY or OPENAI_API_KEY."
+    }
+]

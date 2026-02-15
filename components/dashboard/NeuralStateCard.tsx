@@ -12,6 +12,7 @@ import {
 } from "@/components/inject-data-source/InjectDataSourceModal";
 import { useState, useEffect } from "react";
 import { createSource } from "@/lib/api/client";
+import { useRouter } from "next/navigation";
 
 type PathItem = {
   path: string;
@@ -28,6 +29,7 @@ type NeuralStateCardProps = { paths: PathItem[] };
 export function NeuralStateCard({ paths: initialPaths }: NeuralStateCardProps) {
   const [injectOpen, setInjectOpen] = useState(false);
   const [paths, setPaths] = useState<PathItem[]>(initialPaths);
+  const router = useRouter();
 
   // Sync with props if they change (e.g. on navigation or page refresh)
   useEffect(() => {
@@ -84,6 +86,9 @@ export function NeuralStateCard({ paths: initialPaths }: NeuralStateCardProps) {
         ));
       }
     }
+
+    // Refresh the dashboard data
+    router.refresh();
   };
 
   return (
