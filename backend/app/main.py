@@ -47,6 +47,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.staticfiles import StaticFiles
+from app.api.widget import router as widget_router
+import os
+
+app.include_router(widget_router)
+static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
 
 from pydantic import BaseModel
 
